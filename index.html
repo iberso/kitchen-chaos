@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen Chaos</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10141f; font-family: "Segoe UI", system-ui, sans-serif; color: #fff; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+  .hidden { display: none !important; }
+  .card { background: linear-gradient(160deg, rgba(34,41,62,.88), rgba(16,20,32,.92)); border: 1px solid rgba(255,255,255,.12); border-radius: 26px; padding: 24px; box-shadow: inset 0 2px 3px rgba(255,255,255,.12), 0 20px 60px rgba(0,0,0,.5); backdrop-filter: blur(14px); }
+  #menu { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8,10,18,.35); backdrop-filter: blur(3px); }
+  #menu .card { width: min(400px, 92vw); display: grid; gap: 12px; }
+  h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: .5px; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  input { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: rgba(8,10,18,.6); color: #fff; font-size: 16px; outline: none; }
+  input:focus { border-color: #f59e0b; }
+  button { padding: 11px 18px; border: 0; border-radius: 18px; background: linear-gradient(#fcd34d, #f59e0b); color: #2a1a00; font-weight: 800; font-size: 15px; cursor: pointer; box-shadow: inset 0 3px 3px rgba(255,255,255,.55), inset 0 -4px 4px rgba(0,0,0,.15), 0 4px 0 #b45309, 0 8px 14px rgba(0,0,0,.35); transition: transform .08s, box-shadow .08s; }
+  button:hover { filter: brightness(1.07); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b45309; }
+  button:disabled { opacity: .5; }
+  button.alt { background: linear-gradient(#7dbbff, #3b82f6); color: #fff; box-shadow: inset 0 3px 3px rgba(255,255,255,.5), inset 0 -4px 4px rgba(0,0,0,.18), 0 4px 0 #1d4ed8, 0 8px 14px rgba(0,0,0,.35); }
+  .row { display: flex; gap: 8px; }
+  .muted { color: #93a0bd; font-size: 13px; }
+  #error { color: #ff8a8a; min-height: 18px; font-size: 14px; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #top { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
+  .pill { background: rgba(16,20,32,.72); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(8px); padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  #top button { pointer-events: auto; padding: 3px 9px; font-size: 12px; margin-left: 8px; box-shadow: none; }
+  #orders { position: absolute; top: 64px; left: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .order { position: relative; overflow: hidden; background: #fbf5e4; color: #2b2418; border-radius: 16px; padding: 12px 16px 18px; width: 270px; display: grid; gap: 8px; box-shadow: 0 8px 18px rgba(0,0,0,.4); background-image: repeating-linear-gradient(0deg, transparent 0 23px, rgba(0,0,0,.04) 23px 24px); transform: rotate(-1deg); }
+  .order:nth-child(even) { transform: rotate(1deg); }
+  .oh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .oh b { font-size: 21px; }
+  .oh u { text-decoration: none; font-size: 15px; font-weight: 800; color: #b45309; white-space: nowrap; }
+  .oi { display: flex; gap: 6px; }
+  .ing { flex: 1 1 0; max-width: 112px; display: grid; justify-items: center; text-align: center; background: rgba(0,0,0,.05); border-radius: 12px; padding: 6px 4px; line-height: 1.15; }
+  .ing span { font-size: 27px; }
+  .ing b { font-size: 13px; }
+  .ing small { font-size: 11px; color: #6b5a3a; }
+  .of { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; }
+  .of em { font-style: normal; background: #2b2418; color: #fbf5e4; border-radius: 999px; padding: 3px 12px; }
+  .of s { text-decoration: none; color: #6b5a3a; }
+  @media (max-height: 820px) { #orders { transform: scale(.82); transform-origin: top left; } }
+  @media (max-height: 640px) { #orders { transform: scale(.66); } }
+  .order i { position: absolute; left: 0; bottom: 0; height: 8px; background: #22c55e; transition: width .2s linear; }
+  .order i.low { background: #ef4444; }
+  #panel { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8,10,18,.4); backdrop-filter: blur(3px); pointer-events: auto; }
+  #pause { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8,10,18,.5); backdrop-filter: blur(3px); pointer-events: auto; }
+  #pause .card { display: grid; gap: 14px; text-align: center; min-width: 260px; }
+  #panel .card { min-width: 300px; display: grid; gap: 14px; text-align: center; }
+  #themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #themes .chip { padding: 10px 12px; font-size: 15px; color: #fff; background: rgba(255,255,255,.08); box-shadow: none; border: 2px solid rgba(255,255,255,.12); pointer-events: auto; }
+  #themes .chip.on { border-color: #4ade80; background: rgba(74,222,128,.2); }
+  #themes.ro .chip { pointer-events: none; }
+  #pestOpt { padding: 10px 12px; font-size: 15px; color: #fff; background: rgba(255,255,255,.08); box-shadow: none; border: 2px solid rgba(255,255,255,.12); }
+  #pestOpt.on { border-color: #4ade80; background: rgba(74,222,128,.2); }
+  #pestOpt.ro { pointer-events: none !important; }
+  #players { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; text-align: left; }
+  #players li { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.06); padding: 8px 12px; border-radius: 10px; }
+  #players li.muted { background: none; padding: 2px 4px; }
+  #players span { width: 16px; height: 16px; border-radius: 50%; display: inline-block; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+  #toast { position: absolute; bottom: 70px; left: 50%; transform: translate(-50%, 10px); background: rgba(16,20,32,.9); border: 1px solid rgba(255,255,255,.14); padding: 10px 20px; border-radius: 999px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #help { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); font-size: 13px; color: #cbd5e1; background: rgba(16,20,32,.7); padding: 6px 14px; border-radius: 14px; max-width: 94vw; text-align: center; }
+  #tip { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 14px; max-width: min(340px, 44vw); pointer-events: none; }
+  #tipText { position: relative; background: #fffbe6; color: #2b2418; font-weight: 700; font-size: 15px; line-height: 1.35; padding: 12px 16px; border-radius: 18px; box-shadow: 0 6px 16px rgba(0,0,0,.45); border: 3px solid #4ade80; }
+  #tipText::after { content: ""; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); border: 9px solid transparent; border-left-color: #4ade80; }
+  #tipAv { flex: none; width: 76px; height: 76px; border-radius: 50%; background: #475569; border: 4px solid #fffbe6; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+  #tip.pop #tipText { animation: tipPop .25s ease-out; }
+  @keyframes tipPop { from { transform: scale(.88); opacity: .4; } to { transform: none; opacity: 1; } }
+  kbd { background: #e5e7eb; color: #111; border-radius: 5px; padding: 1px 6px; font: 700 12px system-ui; box-shadow: 0 2px 0 #9ca3af; }
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="vignette"></div>
+
+<div id="menu">
+  <div class="card">
+    <h1>🍳 Kitchen Chaos</h1>
+    <input id="name" maxlength="12" placeholder="Nama kamu" value="Chef">
+    <button id="create">Buat Room</button>
+    <div class="muted" style="text-align:center">— atau —</div>
+    <div class="row">
+      <input id="roomInput" maxlength="5" placeholder="Kode room" style="text-transform:uppercase">
+      <button id="join" class="alt">Gabung</button>
+    </div>
+    <div id="error"></div>
+    <div class="muted">Co-op 2–5 pemain. Tidak perlu server: koneksi langsung antar browser (WebRTC).</div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="top">
+    <div class="pill">Room: <span id="code"></span><button id="copy">Salin</button></div>
+    <div class="pill">⏱ <span id="time">0:00</span></div>
+    <div class="pill">⭐ <span id="score">0</span></div>
+    <button id="pauseBtn" class="hidden" title="Jeda (P)">⏸ Jeda</button>
+  </div>
+  <div id="orders"></div>
+  <div id="tip" class="hidden"><div id="tipText"></div><canvas id="tipAv" width="144" height="144"></canvas></div>
+  <div id="toast"></div>
+  <div id="help"><kbd>WASD</kbd> gerak · <kbd>Shift</kbd> lari · <kbd>Space</kbd> ambil/taruh · hadap lantai kosong + <kbd>Space</kbd> = lempar · tahan <kbd>Space</kbd> di talenan = potong · pegang pemukul + <kbd>Space</kbd> = pukul hama · <kbd>P</kbd> jeda · <kbd>M</kbd> suara</div>
+  <div id="pause" class="hidden"><div class="card"><h2 style="margin:0">⏸ Game dijeda</h2><div class="muted">Waktu, pesanan, dan hama berhenti.</div><button id="resume" style="pointer-events:auto">▶ Lanjut</button></div></div>
+  <div id="panel">
+    <div class="card">
+      <h2 id="panelTitle" style="margin:0">Lobby</h2>
+      <div class="muted" id="themeLabel">Pilih peta</div>
+      <div id="themes"></div>
+      <button id="pestOpt" class="chip" style="pointer-events:auto;margin-top:8px;width:100%"></button>
+      <ul id="players"></ul>
+      <button id="start" style="pointer-events:auto">Mulai</button>
+      <div id="waitHost" class="muted">Menunggu host memulai…</div>
+      <div class="muted">Bagikan kode room ke temanmu.</div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
